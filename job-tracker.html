@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #090d1a;
+    --bg2:       #0e1525;
+    --bg3:       #141e33;
+    --border:    rgba(255,255,255,0.07);
+    --border-hi: rgba(255,255,255,0.14);
+    --text:      #d4daf0;
+    --muted:     #5a6080;
+    --mono:      'Space Mono', monospace;
+    --sans:      'DM Sans', sans-serif;
+
+    /* Neon/sunset palette */
+    --c-applied:    #e040fb;   /* electric violet */
+    --c-ghost:      #4a5070;   /* dim steel */
+    --c-rejection:  #ff6b35;   /* sunset orange */
+    --c-phone:      #00e5ff;   /* cyan neon */
+    --c-interview:  #ffe066;   /* golden yellow */
+
+    --glow-applied:    0 0 18px #e040fb66;
+    --glow-rejection:  0 0 18px #ff6b3566;
+    --glow-phone:      0 0 18px #00e5ff66;
+    --glow-interview:  0 0 18px #ffe06666;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Star field */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      radial-gradient(1px 1px at 12% 15%, rgba(255,255,255,0.35) 0%, transparent 100%),
+      radial-gradient(1px 1px at 34% 72%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 56% 28%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 78% 55%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 91% 10%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 5%  88%, rgba(255,255,255,0.15) 0%, transparent 100%),
+      radial-gradient(1px 1px at 67% 90%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 50%, rgba(255,255,255,0.1) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 22% 40%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 88% 80%, rgba(255,255,255,0.15) 0%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* Subtle aurora gradient at top */
+  body::after {
+    content: '';
+    position: fixed; top: 0; left: 0; right: 0; height: 320px; z-index: 0;
+    background: radial-gradient(ellipse 80% 40% at 50% -10%,
+      rgba(96,40,160,0.25) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 4rem;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 2.5rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .title-group h1 {
+    font-family: var(--mono);
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+    line-height: 1.1;
+  }
+
+  .title-group p {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .reset-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: transparent;
+    border: 1px solid var(--border-hi);
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: color .2s, border-color .2s;
+  }
+  .reset-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
+
+  /* Counter grid */
+  .counters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+
+  @media (max-width: 600px) {
+    .counters { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 0.9rem 0.85rem;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: background .15s, border-color .15s, transform .1s;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity .2s;
+    border-radius: inherit;
+  }
+  .card:hover { background: var(--bg3); border-color: var(--border-hi); }
+  .card:hover::before { opacity: 1; }
+  .card:active { transform: scale(0.97); }
+
+  .card[data-key="applied"]        { --accent: var(--c-applied); }
+  .card[data-key="email_rejection"]{ --accent: var(--c-rejection); }
+  .card[data-key="phone_screen"]   { --accent: var(--c-phone); }
+  .card[data-key="interview"]      { --accent: var(--c-interview); }
+
+  .card::before { background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%); }
+
+  /* Accent top bar */
+  .card-bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    border-radius: 2px 2px 0 0;
+  }
+
+  .card-label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 6px;
+  }
+
+  .card-count {
+    font-family: var(--mono);
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+    text-shadow: 0 0 20px color-mix(in srgb, var(--accent) 50%, transparent);
+    transition: transform .1s;
+  }
+  .card:active .card-count { transform: scale(1.06); }
+
+  .card-hint {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    opacity: 0.6;
+  }
+
+  .undo-btn {
+    position: absolute; top: 8px; right: 8px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    background: none; border: none; cursor: pointer;
+    padding: 3px 5px;
+    border-radius: 3px;
+    opacity: 0;
+    transition: opacity .15s, color .15s, background .15s;
+  }
+  .card:hover .undo-btn { opacity: 1; }
+  .undo-btn:hover { color: var(--text); background: var(--border); }
+
+  /* Derived stat */
+  .ghosted-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    padding: 10px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .ghosted-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--c-ghost);
+    box-shadow: 0 0 6px var(--c-ghost);
+    flex-shrink: 0;
+  }
+  .ghosted-label { color: var(--muted); }
+  .ghosted-count {
+    color: #8090b0;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .ghosted-formula { color: var(--muted); font-size: 10px; margin-left: auto; }
+
+  /* Sankey */
+  .sankey-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem 1.25rem 1rem;
+  }
+  .sankey-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  #sankey { display: block; width: 100%; overflow: visible; }
+
+  /* Pulse animation for new increments */
+  @keyframes pulse-count {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+  .count-pulse { animation: pulse-count 0.25s ease-out; }
+
+  /* Footer */
+  footer {
+    margin-top: 2rem;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    opacity: 0.5;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-group">
+      <h1>job tracker</h1>
+      <p>// tap to increment &nbsp;·&nbsp; hover to undo</p>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">[ reset ]</button>
+  </header>
+
+  <div class="counters">
+    <div class="card" data-key="applied" onclick="increment('applied')">
+      <div class="card-bar"></div>
+      <button class="undo-btn" onclick="event.stopPropagation();undo('applied')">− undo</button>
+      <div class="card-label">Applied</div>
+      <div class="card-count" id="n-applied">0</div>
+      <div class="card-hint">tap +1</div>
+    </div>
+    <div class="card" data-key="email_rejection" onclick="increment('email_rejection')">
+      <div class="card-bar"></div>
+      <button class="undo-btn" onclick="event.stopPropagation();undo('email_rejection')">− undo</button>
+      <div class="card-label">Rejection</div>
+      <div class="card-count" id="n-email_rejection">0</div>
+      <div class="card-hint">tap +1</div>
+    </div>
+    <div class="card" data-key="phone_screen" onclick="increment('phone_screen')">
+      <div class="card-bar"></div>
+      <button class="undo-btn" onclick="event.stopPropagation();undo('phone_screen')">− undo</button>
+      <div class="card-label">Phone screen</div>
+      <div class="card-count" id="n-phone_screen">0</div>
+      <div class="card-hint">tap +1</div>
+    </div>
+    <div class="card" data-key="interview" onclick="increment('interview')">
+      <div class="card-bar"></div>
+      <button class="undo-btn" onclick="event.stopPropagation();undo('interview')">− undo</button>
+      <div class="card-label">Interview</div>
+      <div class="card-count" id="n-interview">0</div>
+      <div class="card-hint">tap +1</div>
+    </div>
+  </div>
+
+  <div class="ghosted-row">
+    <div class="ghosted-dot"></div>
+    <span class="ghosted-label">Ghosted (no response)</span>
+    <span class="ghosted-count" id="n-ghosted">0</span>
+    <span class="ghosted-formula" id="ghosted-formula">= applied − all outcomes</span>
+  </div>
+
+  <div class="sankey-wrap">
+    <div class="sankey-title">// pipeline flow</div>
+    <svg id="sankey" viewBox="0 0 680 280"></svg>
+  </div>
+
+  <footer>data stored in localStorage &nbsp;·&nbsp; no servers, no tracking</footer>
+</div>
+
+<script>
+  const KEYS = ['applied','email_rejection','phone_screen','interview'];
+  let state = { applied: 0, email_rejection: 0, phone_screen: 0, interview: 0 };
+
+  // Load from localStorage
+  try {
+    const saved = localStorage.getItem('job-tracker-v1');
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+
+  function save() {
+    try { localStorage.setItem('job-tracker-v1', JSON.stringify(state)); } catch(e) {}
+  }
+
+  function ghosted() {
+    const consumed = state.email_rejection + state.phone_screen + state.interview;
+    return Math.max(0, state.applied - consumed);
+  }
+
+  function increment(key) {
+    if (key !== 'applied') {
+      const consumed = state.email_rejection + state.phone_screen + state.interview + 1;
+      if (consumed > state.applied) state.applied = consumed;
+    }
+    state[key]++;
+    save();
+    render();
+    const el = document.getElementById('n-' + key);
+    el.classList.remove('count-pulse');
+    void el.offsetWidth;
+    el.classList.add('count-pulse');
+  }
+
+  function undo(key) {
+    if (state[key] > 0) state[key]--;
+    if (key === 'applied') {
+      const consumed = state.email_rejection + state.phone_screen + state.interview;
+      if (state.applied < consumed) {
+        state.email_rejection = 0; state.phone_screen = 0; state.interview = 0;
+      }
+    }
+    save();
+    render();
+  }
+
+  function resetAll() {
+    if (!confirm('Reset all counts to zero?')) return;
+    state = { applied: 0, email_rejection: 0, phone_screen: 0, interview: 0 };
+    save();
+    render();
+  }
+
+  function render() {
+    KEYS.forEach(k => {
+      document.getElementById('n-' + k).textContent = state[k];
+    });
+    const g = ghosted();
+    document.getElementById('n-ghosted').textContent = g;
+    const consumed = state.email_rejection + state.phone_screen + state.interview;
+    document.getElementById('ghosted-formula').textContent =
+      `= ${state.applied} − ${consumed}`;
+    drawSankey();
+  }
+
+  // ── Sankey ──────────────────────────────────────────────────────────────
+  const FLOWS = [
+    { key: 'ghosted',         label: 'Ghosted',         color: '#4a5878',   glow: '#4a5878' },
+    { key: 'email_rejection', label: 'Email rejection', color: '#ff6b35',   glow: '#ff6b3580' },
+    { key: 'phone_screen',    label: 'Phone screen',    color: '#00e5ff',   glow: '#00e5ff80' },
+    { key: 'interview',       label: 'Interview',       color: '#ffe066',   glow: '#ffe06680' },
+  ];
+
+  function drawSankey() {
+    const svg = document.getElementById('sankey');
+    const W = 680, H = 280;
+    const pad = { top: 24, bottom: 24, left: 90, right: 190 };
+    const nodeW = 14;
+    const usableH = H - pad.top - pad.bottom;
+    const total = state.applied;
+    const g = ghosted();
+
+    const values = {
+      ghosted: g,
+      email_rejection: state.email_rejection,
+      phone_screen: state.phone_screen,
+      interview: state.interview,
+    };
+
+    const activeFlows = FLOWS.filter(f => values[f.key] > 0);
+    const flowTotal = activeFlows.reduce((s, f) => s + values[f.key], 0) || 1;
+
+    const col1x = pad.left;
+    const col2x = W - pad.right;
+
+    // Source node height
+    const srcH = total > 0 ? usableH : 20;
+    const srcY = pad.top + (usableH - srcH) / 2;
+
+    let html = '';
+
+    // Defs
+    html += `<defs>`;
+    FLOWS.forEach(f => {
+      html += `<linearGradient id="gr-${f.key}" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${f.color}" stop-opacity="0.15"/>
+        <stop offset="100%" stop-color="${f.color}" stop-opacity="0.45"/>
+      </linearGradient>`;
+    });
+    html += `</defs>`;
+
+    // Source node
+    html += `<rect x="${col1x}" y="${srcY}" width="${nodeW}" height="${srcH}" rx="3"
+      fill="#e040fb" style="filter:drop-shadow(0 0 6px #e040fb88)"/>`;
+    html += `<text x="${col1x - 8}" y="${srcY + srcH / 2 - 8}"
+      text-anchor="end" dominant-baseline="central"
+      font-family="'Space Mono',monospace" font-size="11" fill="#d4daf0">Applied</text>`;
+    html += `<text x="${col1x - 8}" y="${srcY + srcH / 2 + 8}"
+      text-anchor="end" dominant-baseline="central"
+      font-family="'Space Mono',monospace" font-size="16" font-weight="700" fill="#e040fb"
+      style="filter:drop-shadow(0 0 4px #e040fb)">${total}</text>`;
+
+    if (total === 0) {
+      // Empty state hint
+      html += `<text x="${W/2}" y="${H/2}"
+        text-anchor="middle" dominant-baseline="central"
+        font-family="'Space Mono',monospace" font-size="12" fill="#4a5070">
+        tap Applied to begin
+      </text>`;
+      svg.innerHTML = html;
+      return;
+    }
+
+    // Flow bands
+    const gap = 5;
+    let destY = pad.top;
+
+    FLOWS.forEach(f => {
+      const val = values[f.key];
+      if (val === 0) return;
+
+      const frac = val / Math.max(flowTotal, 1);
+      const fh = Math.max(frac * (usableH - (activeFlows.length - 1) * gap), 4);
+      const fy = destY;
+      destY += fh + gap;
+
+      // Bezier flow band
+      const x1 = col1x + nodeW;
+      const x2 = col2x;
+      const cp = (x2 - x1) * 0.48;
+      // Map fy to source band
+      const srcFrac = fy / (usableH || 1);
+      const sy = srcY + srcFrac * srcH;
+      const syb = sy + fh * (srcH / usableH);
+
+      html += `<path d="M${x1},${sy} C${x1+cp},${sy} ${x2-cp},${fy} ${x2},${fy}
+        L${x2},${fy+fh} C${x2-cp},${fy+fh} ${x1+cp},${syb} ${x1},${syb} Z"
+        fill="url(#gr-${f.key})"/>`;
+
+      // Destination node bar
+      html += `<rect x="${col2x}" y="${fy}" width="${nodeW}" height="${fh}" rx="3"
+        fill="${f.color}" style="filter:drop-shadow(0 0 6px ${f.glow})"/>`;
+
+      // Label
+      const lx = col2x + nodeW + 10;
+      const ly = fy + fh / 2;
+      html += `<text x="${lx}" y="${ly - 7}"
+        dominant-baseline="central"
+        font-family="'DM Sans',sans-serif" font-size="12" fill="#8090b0">${f.label}</text>`;
+      html += `<text x="${lx}" y="${ly + 7}"
+        dominant-baseline="central"
+        font-family="'Space Mono',monospace" font-size="15" font-weight="700"
+        fill="${f.color}" style="filter:drop-shadow(0 0 4px ${f.glow})">${val}</text>`;
+    });
+
+    svg.innerHTML = html;
+  }
+
+  render();
+</script>
+</body>
+</html>
